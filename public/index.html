@@ -1,0 +1,1235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Feature Prioritization Assistant</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600&family=IBM+Plex+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f2f4f8;
+    --white: #ffffff;
+    --surface2: #e8ebf0;
+    --border: #d0d5de;
+    --border2: #b8bfcc;
+    --ink: #0f1117;
+    --ink2: #2d3348;
+    --muted: #6b7694;
+    --muted2: #9aa0b8;
+    --blue: #0043ce;
+    --blue-bg: #eef3ff;
+    --green: #198038;
+    --green-bg: #defbe6;
+    --amber: #b45309;
+    --amber-bg: #fef3c7;
+    --red: #da1e28;
+    --red-bg: #fff1f1;
+    --purple: #6929c4;
+    --purple-bg: #f6f2ff;
+    --body: 'IBM Plex Sans', sans-serif;
+    --mono: 'IBM Plex Mono', monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--body);
+    min-height: 100vh;
+  }
+
+  /* TOP NAV BAR */
+  .topnav {
+    background: var(--ink);
+    padding: 0 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 48px;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+  }
+
+  .topnav-brand {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    color: #a0aacc;
+    text-transform: uppercase;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .topnav-brand::before {
+    content: '▣';
+    color: var(--blue);
+    font-size: 14px;
+  }
+
+  .topnav-right {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: #555e7a;
+    letter-spacing: 0.08em;
+  }
+
+  .page {
+    max-width: 1020px;
+    margin: 0 auto;
+    padding: 36px 28px 80px;
+  }
+
+  /* PAGE HEADER */
+  .page-header {
+    margin-bottom: 36px;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: start;
+    gap: 24px;
+  }
+
+  .page-eyebrow {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--blue);
+    margin-bottom: 10px;
+  }
+
+  h1 {
+    font-size: 28px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+    line-height: 1.15;
+  }
+
+  .page-sub {
+    font-size: 14px;
+    color: var(--muted);
+    margin-top: 8px;
+    font-weight: 300;
+    line-height: 1.6;
+    max-width: 520px;
+  }
+
+  /* FRAMEWORK SELECTOR */
+  .framework-row {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .fw-opt input { display: none; }
+
+  .fw-opt label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 14px 18px;
+    background: var(--white);
+    border: 1.5px solid var(--border);
+    cursor: pointer;
+    transition: all 0.15s;
+    min-width: 160px;
+  }
+
+  .fw-opt label:hover { border-color: var(--blue); }
+
+  .fw-opt input:checked + label {
+    border-color: var(--blue);
+    background: var(--blue-bg);
+  }
+
+  .fw-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .fw-opt input:checked + label .fw-name { color: var(--blue); }
+
+  .fw-desc {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted2);
+    letter-spacing: 0.04em;
+  }
+
+  /* CARD */
+  .card {
+    background: var(--white);
+    border: 1px solid var(--border);
+    margin-bottom: 16px;
+  }
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface2);
+  }
+
+  .card-title {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink2);
+    font-weight: 500;
+  }
+
+  .card-body { padding: 20px; }
+
+  /* SECTION LABELS */
+  .sec {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 32px 0 14px;
+  }
+
+  .sec-badge {
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    background: var(--ink2);
+    color: var(--white);
+    padding: 3px 8px;
+    white-space: nowrap;
+  }
+
+  .sec-line { flex: 1; height: 1px; background: var(--border); }
+
+  /* FORM */
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+
+  .fg { display: flex; flex-direction: column; gap: 6px; }
+  .fg.full { grid-column: 1 / -1; }
+  .fg.third { grid-column: span 1; }
+
+  label.fl {
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  label.fl .req { color: var(--red); }
+
+  input[type="text"], textarea, select {
+    background: var(--white);
+    border: 1px solid var(--border);
+    color: var(--ink);
+    padding: 9px 12px;
+    font-family: var(--body);
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.15s;
+    width: 100%;
+    resize: vertical;
+  }
+
+  input::placeholder, textarea::placeholder { color: var(--muted2); font-size: 13px; }
+  input:focus, textarea:focus, select:focus { border-color: var(--blue); }
+  textarea { min-height: 80px; line-height: 1.6; }
+
+  /* INPUT MODE TOGGLE */
+  .mode-toggle {
+    display: flex;
+    gap: 0;
+    border: 1px solid var(--border);
+    width: fit-content;
+    overflow: hidden;
+  }
+
+  .mode-btn {
+    padding: 8px 20px;
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    background: var(--white);
+    color: var(--muted);
+    border: none;
+    cursor: pointer;
+    transition: all 0.15s;
+    border-right: 1px solid var(--border);
+  }
+
+  .mode-btn:last-child { border-right: none; }
+  .mode-btn.active { background: var(--ink); color: var(--white); }
+
+  /* FEATURE ITEMS (structured) */
+  .feature-list { display: flex; flex-direction: column; gap: 10px; }
+
+  .feature-item {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    padding: 14px;
+    position: relative;
+  }
+
+  .feature-item-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr;
+    gap: 10px;
+    align-items: start;
+  }
+
+  .feature-item-grid .fg { gap: 4px; }
+
+  .feature-item-grid input, .feature-item-grid textarea, .feature-item-grid select {
+    padding: 7px 10px;
+    font-size: 13px;
+  }
+
+  .remove-btn {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    background: transparent;
+    border: none;
+    color: var(--muted2);
+    cursor: pointer;
+    font-size: 16px;
+    line-height: 1;
+    padding: 2px 6px;
+    transition: color 0.15s;
+  }
+
+  .remove-btn:hover { color: var(--red); }
+
+  .add-feature-btn {
+    margin-top: 10px;
+    padding: 9px 18px;
+    background: transparent;
+    border: 1.5px dashed var(--border2);
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    cursor: pointer;
+    transition: all 0.15s;
+    text-transform: uppercase;
+    width: 100%;
+  }
+
+  .add-feature-btn:hover { border-color: var(--blue); color: var(--blue); }
+
+  /* GENERATE */
+  .gen-btn {
+    margin-top: 32px;
+    width: 100%;
+    padding: 16px;
+    background: var(--blue);
+    color: var(--white);
+    border: none;
+    font-family: var(--body);
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+  }
+
+  .gen-btn:hover:not(:disabled) {
+    background: #0035a8;
+    box-shadow: 0 4px 20px rgba(0,67,206,0.3);
+  }
+
+  .gen-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .gen-btn .spinner {
+    display: none;
+    width: 16px; height: 16px;
+    border: 2px solid rgba(255,255,255,0.3);
+    border-top-color: white;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .gen-btn.loading .btn-text { display: none; }
+  .gen-btn.loading .spinner { display: block; }
+
+  .error-box {
+    background: var(--red-bg);
+    border: 1px solid rgba(218,30,40,0.3);
+    padding: 11px 15px;
+    color: var(--red);
+    font-family: var(--mono);
+    font-size: 12px;
+    margin-top: 12px;
+    display: none;
+  }
+
+  /* ── OUTPUT ── */
+  #output-section {
+    display: none;
+    margin-top: 48px;
+    animation: fadeUp 0.35s ease forwards;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* EXEC SUMMARY */
+  .exec-card {
+    background: var(--ink);
+    color: var(--white);
+    border: none;
+    margin-bottom: 24px;
+    padding: 28px 32px;
+  }
+
+  .exec-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: #6b7aa8;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .exec-label::before {
+    content: '';
+    width: 20px;
+    height: 1px;
+    background: #6b7aa8;
+  }
+
+  .exec-headline {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--white);
+    margin-bottom: 10px;
+    letter-spacing: -0.01em;
+    line-height: 1.3;
+  }
+
+  .exec-body {
+    font-size: 14px;
+    line-height: 1.75;
+    color: #a8b4cc;
+    font-weight: 300;
+    margin-bottom: 20px;
+  }
+
+  .exec-chips {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .exec-chip {
+    background: #1a2040;
+    border: 1px solid #2a3060;
+    padding: 6px 14px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: #8899cc;
+    letter-spacing: 0.06em;
+  }
+
+  .exec-chip span { color: var(--white); font-weight: 500; }
+
+  /* RANKED LIST */
+  .rank-header {
+    display: grid;
+    gap: 0;
+    padding: 10px 16px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-bottom: none;
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .rank-header.rice-grid { grid-template-columns: 32px 1fr 60px 60px 60px 60px 80px 100px; }
+  .rank-header.ice-grid  { grid-template-columns: 32px 1fr 70px 70px 70px 80px 100px; }
+  .rank-header.moscow-grid { grid-template-columns: 32px 1fr 120px 1fr; }
+
+  .rank-row {
+    display: grid;
+    border: 1px solid var(--border);
+    border-top: none;
+    background: var(--white);
+    transition: background 0.15s;
+    align-items: center;
+  }
+
+  .rank-row:hover { background: #fafbff; }
+  .rank-row.rice-grid { grid-template-columns: 32px 1fr 60px 60px 60px 60px 80px 100px; }
+  .rank-row.ice-grid  { grid-template-columns: 32px 1fr 70px 70px 70px 80px 100px; }
+  .rank-row.moscow-grid { grid-template-columns: 32px 1fr 120px 1fr; }
+
+  .rank-cell {
+    padding: 12px 14px;
+    font-size: 13px;
+    border-right: 1px solid var(--border);
+  }
+
+  .rank-cell:last-child { border-right: none; }
+
+  .rank-num {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--muted2);
+    text-align: center;
+  }
+
+  .rank-1 .rank-num { color: var(--blue); font-weight: 600; }
+  .rank-2 .rank-num { color: var(--ink2); font-weight: 600; }
+  .rank-3 .rank-num { color: var(--ink2); }
+
+  .feature-name {
+    font-weight: 500;
+    color: var(--ink);
+    font-size: 13px;
+    line-height: 1.4;
+  }
+
+  .feature-rationale {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 3px;
+    font-weight: 300;
+    line-height: 1.4;
+  }
+
+  .score-cell {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--ink2);
+    text-align: center;
+  }
+
+  .total-score {
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--blue);
+    text-align: center;
+  }
+
+  /* MoSCoW badge */
+  .moscow-badge {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 3px 10px;
+    border-radius: 2px;
+    font-weight: 500;
+    display: inline-block;
+  }
+
+  .moscow-must    { background: var(--red-bg);    color: var(--red);    border: 1px solid rgba(218,30,40,0.2); }
+  .moscow-should  { background: var(--amber-bg);  color: var(--amber);  border: 1px solid rgba(180,83,9,0.2); }
+  .moscow-could   { background: var(--blue-bg);   color: var(--blue);   border: 1px solid rgba(0,67,206,0.2); }
+  .moscow-wont    { background: var(--surface2);  color: var(--muted);  border: 1px solid var(--border); }
+
+  /* OUTPUT ACTIONS */
+  .output-actions {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+
+  .action-btn {
+    padding: 8px 18px;
+    background: var(--white);
+    border: 1px solid var(--border);
+    color: var(--ink2);
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .action-btn:hover { border-color: var(--blue); color: var(--blue); }
+  .action-btn.primary { background: var(--blue); color: var(--white); border-color: var(--blue); }
+  .action-btn.primary:hover { background: #0035a8; }
+
+  /* RECOMMENDATION PANEL */
+  .recs-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-top: 20px;
+  }
+
+  .rec-card {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-top: 3px solid var(--border);
+    padding: 16px;
+  }
+
+  .rec-card.now   { border-top-color: var(--green); }
+  .rec-card.next  { border-top-color: var(--blue); }
+  .rec-card.later { border-top-color: var(--muted2); }
+
+  .rec-period {
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+
+  .rec-card.now  .rec-period { color: var(--green); }
+  .rec-card.next .rec-period { color: var(--blue); }
+  .rec-card.later .rec-period { color: var(--muted); }
+
+  .rec-items { display: flex; flex-direction: column; gap: 6px; }
+
+  .rec-item {
+    font-size: 12px;
+    color: var(--ink2);
+    line-height: 1.45;
+    font-weight: 400;
+    padding-left: 12px;
+    position: relative;
+  }
+
+  .rec-item::before {
+    content: '›';
+    position: absolute;
+    left: 0;
+    color: var(--muted2);
+    font-weight: 600;
+  }
+
+  /* FRAMEWORK INFO BADGE */
+  .fw-info {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    background: var(--blue-bg);
+    border: 1px solid rgba(0,67,206,0.15);
+    margin-bottom: 16px;
+  }
+
+  .fw-info-icon { font-size: 14px; }
+
+  .fw-info-text {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--blue);
+    letter-spacing: 0.04em;
+  }
+
+  footer {
+    margin-top: 64px;
+    padding: 20px 0;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  footer p { font-family: var(--mono); font-size: 10px; color: var(--muted2); letter-spacing: 0.06em; }
+  footer a { color: var(--blue); text-decoration: none; }
+
+  @media (max-width: 700px) {
+    .form-grid { grid-template-columns: 1fr; }
+    .fg.full { grid-column: 1; }
+    .framework-row { flex-direction: column; }
+    .recs-grid { grid-template-columns: 1fr; }
+    .page-header { grid-template-columns: 1fr; }
+    .rank-header.rice-grid, .rank-row.rice-grid { grid-template-columns: 24px 1fr 50px 80px; }
+    .rank-header.ice-grid, .rank-row.ice-grid { grid-template-columns: 24px 1fr 50px 80px; }
+    .rank-header.moscow-grid, .rank-row.moscow-grid { grid-template-columns: 24px 1fr 90px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="topnav">
+  <div class="topnav-brand">Feature Prioritization Assistant</div>
+  <div class="topnav-right">App 05 / 05 · PM Toolkit</div>
+</div>
+
+<div class="page">
+
+  <div class="page-header">
+    <div>
+      <div class="page-eyebrow">PM Toolkit · App 05 of 05</div>
+      <h1>Feature Prioritization<br>Assistant</h1>
+      <p class="page-sub">Paste your backlog or build it item by item. Get a scored, ranked list using RICE, ICE, or MoSCoW — with an exec-ready summary for stakeholder alignment.</p>
+    </div>
+  </div>
+
+  <!-- FRAMEWORK -->
+  <div class="sec">
+    <span class="sec-badge">01 · Framework</span>
+    <span class="sec-line"></span>
+  </div>
+
+  <div class="framework-row">
+    <div class="fw-opt">
+      <input type="radio" name="framework" id="fw-rice" value="RICE" checked>
+      <label for="fw-rice">
+        <span class="fw-name">RICE</span>
+        <span class="fw-desc">Reach · Impact · Confidence · Effort</span>
+      </label>
+    </div>
+    <div class="fw-opt">
+      <input type="radio" name="framework" id="fw-ice" value="ICE">
+      <label for="fw-ice">
+        <span class="fw-name">ICE</span>
+        <span class="fw-desc">Impact · Confidence · Ease</span>
+      </label>
+    </div>
+    <div class="fw-opt">
+      <input type="radio" name="framework" id="fw-moscow" value="MoSCoW">
+      <label for="fw-moscow">
+        <span class="fw-name">MoSCoW</span>
+        <span class="fw-desc">Must · Should · Could · Won't</span>
+      </label>
+    </div>
+  </div>
+
+  <!-- PRODUCT CONTEXT -->
+  <div class="sec">
+    <span class="sec-badge">02 · Product Context</span>
+    <span class="sec-line"></span>
+  </div>
+
+  <div class="form-grid">
+    <div class="fg">
+      <label class="fl">Product / Game Name <span class="req">*</span></label>
+      <input type="text" id="product" placeholder="e.g. Topps MLB BUNT, Warzone Mobile">
+    </div>
+    <div class="fg">
+      <label class="fl">Current Stage</label>
+      <select id="stage">
+        <option value="live service — post-launch">Live Service (post-launch)</option>
+        <option value="growth phase — scaling">Growth Phase</option>
+        <option value="early access / beta">Early Access / Beta</option>
+        <option value="pre-launch development">Pre-launch Development</option>
+        <option value="mature product — maintenance mode">Mature / Maintenance Mode</option>
+      </select>
+    </div>
+    <div class="fg full">
+      <label class="fl">Strategic Goal for This Quarter <span class="req">*</span></label>
+      <input type="text" id="goal" placeholder="e.g. Reduce 30-day churn by 15%, improve D7 retention, hit $2M monthly revenue">
+    </div>
+    <div class="fg full">
+      <label class="fl">Key Constraints (team size, tech debt, dependencies)</label>
+      <input type="text" id="constraints" placeholder="e.g. 4-person eng team, iOS release requires 2-week Apple review, backend rewrite in progress">
+    </div>
+    <div class="fg full">
+      <label class="fl">Target Audience / Player Segment</label>
+      <input type="text" id="audience" placeholder="e.g. Core collectors (18–35), casual mobile players, competitive esports fans">
+    </div>
+  </div>
+
+  <!-- BACKLOG INPUT -->
+  <div class="sec">
+    <span class="sec-badge">03 · Feature Backlog</span>
+    <span class="sec-line"></span>
+  </div>
+
+  <div style="margin-bottom: 16px;">
+    <div class="mode-toggle">
+      <button class="mode-btn active" id="btn-free" onclick="setMode('free')">Free Text</button>
+      <button class="mode-btn" id="btn-structured" onclick="setMode('structured')">Structured</button>
+    </div>
+  </div>
+
+  <!-- FREE TEXT MODE -->
+  <div id="mode-free">
+    <div class="fg">
+      <label class="fl">Paste your backlog — one feature per line, or prose notes <span class="req">*</span></label>
+      <textarea id="free-text" style="min-height:200px; font-family:var(--mono); font-size:12px; line-height:1.8;" placeholder="Paste features here — any format works. Examples:
+
+- Push notification opt-in prompt after onboarding
+- New Diamond card tier (Ohtani, Judge) with animated reveal
+- Trade cooldown reduction: 48h → 24h
+- Friend leaderboard / social comparison feature
+- iOS 17 crash fix on pack opening screen
+- Season pass with 40 tiers, exclusive cosmetic at T30
+- Tutorial redesign for new user onboarding flow
+- Real-time auction house for rare cards
+- Daily login streak rewards
+- Performance optimization: reduce load times by 40%"></textarea>
+    </div>
+  </div>
+
+  <!-- STRUCTURED MODE -->
+  <div id="mode-structured" style="display:none;">
+    <div class="feature-list" id="feature-list"></div>
+    <button class="add-feature-btn" onclick="addFeature()">+ Add Feature</button>
+  </div>
+
+  <div class="error-box" id="error-box"></div>
+
+  <button class="gen-btn" id="gen-btn" onclick="generate()">
+    <span class="btn-text">Prioritize Backlog →</span>
+    <div class="spinner"></div>
+  </button>
+
+  <!-- OUTPUT -->
+  <div id="output-section">
+
+    <div class="output-actions">
+      <button class="action-btn primary" onclick="copyExec()">Copy Exec Summary</button>
+      <button class="action-btn" onclick="copyRanked()">Copy Ranked List</button>
+    </div>
+
+    <!-- EXEC SUMMARY -->
+    <div class="exec-card" id="exec-card">
+      <div class="exec-label">Exec Summary</div>
+      <div class="exec-headline" id="exec-headline"></div>
+      <div class="exec-body" id="exec-body"></div>
+      <div class="exec-chips" id="exec-chips"></div>
+    </div>
+
+    <!-- FRAMEWORK BADGE -->
+    <div class="fw-info" id="fw-info-bar">
+      <span class="fw-info-icon">📊</span>
+      <span class="fw-info-text" id="fw-info-text"></span>
+    </div>
+
+    <!-- RANKED TABLE -->
+    <div id="ranked-table"></div>
+
+    <!-- NOW / NEXT / LATER -->
+    <div class="sec" style="margin-top:32px;">
+      <span class="sec-badge">Recommendation</span>
+      <span class="sec-line"></span>
+    </div>
+    <div class="recs-grid" id="recs-grid"></div>
+
+  </div>
+
+  <footer>
+    <p>Built by <a href="#">Laurent</a> · PM Toolkit · Powered by Claude</p>
+    <p>App 05 / 05 · <a href="#">View Portfolio →</a></p>
+  </footer>
+
+</div>
+
+<script>
+  let currentMode = 'free';
+  let featureCount = 0;
+
+  function setMode(mode) {
+    currentMode = mode;
+    document.getElementById('mode-free').style.display = mode === 'free' ? 'block' : 'none';
+    document.getElementById('mode-structured').style.display = mode === 'structured' ? 'block' : 'none';
+    document.getElementById('btn-free').classList.toggle('active', mode === 'free');
+    document.getElementById('btn-structured').classList.toggle('active', mode === 'structured');
+    if (mode === 'structured' && featureCount === 0) {
+      addFeature(); addFeature(); addFeature();
+    }
+  }
+
+  function addFeature() {
+    featureCount++;
+    const id = featureCount;
+    const list = document.getElementById('feature-list');
+    const div = document.createElement('div');
+    div.className = 'feature-item';
+    div.id = `fi-${id}`;
+    div.innerHTML = `
+      <button class="remove-btn" onclick="removeFeature(${id})" title="Remove">×</button>
+      <div class="feature-item-grid">
+        <div class="fg">
+          <label class="fl">Feature Name *</label>
+          <input type="text" id="fn-${id}" placeholder="e.g. Daily Login Streak Rewards">
+        </div>
+        <div class="fg">
+          <label class="fl">Category</label>
+          <select id="fc-${id}">
+            <option value="retention">Retention</option>
+            <option value="monetization">Monetization</option>
+            <option value="acquisition">Acquisition</option>
+            <option value="engagement">Engagement</option>
+            <option value="bug fix / QoL">Bug Fix / QoL</option>
+            <option value="performance">Performance</option>
+            <option value="new content">New Content</option>
+            <option value="infrastructure">Infrastructure</option>
+          </select>
+        </div>
+        <div class="fg">
+          <label class="fl">Effort Estimate</label>
+          <select id="fe-${id}">
+            <option value="XS — 1–2 days">XS (1–2 days)</option>
+            <option value="S — 3–5 days">S (3–5 days)</option>
+            <option value="M — 1–2 weeks" selected>M (1–2 weeks)</option>
+            <option value="L — 3–4 weeks">L (3–4 weeks)</option>
+            <option value="XL — 1–2 months">XL (1–2 months)</option>
+          </select>
+        </div>
+        <div class="fg full" style="grid-column:1/-1;">
+          <label class="fl">Notes / Context (optional)</label>
+          <input type="text" id="fn2-${id}" placeholder="e.g. Requested by 40% of support tickets, blocks Season Pass launch">
+        </div>
+      </div>`;
+    list.appendChild(div);
+  }
+
+  function removeFeature(id) {
+    const el = document.getElementById(`fi-${id}`);
+    if (el) el.remove();
+  }
+
+  function val(id) { return document.getElementById(id)?.value?.trim() || ''; }
+  function showError(msg) { const e = document.getElementById('error-box'); e.textContent = msg; e.style.display = 'block'; }
+  function hideError() { document.getElementById('error-box').style.display = 'none'; }
+
+  function getFramework() {
+    return document.querySelector('input[name="framework"]:checked')?.value || 'RICE';
+  }
+
+  function getBacklog() {
+    if (currentMode === 'free') {
+      return val('free-text');
+    }
+    const items = document.querySelectorAll('.feature-item');
+    const lines = [];
+    items.forEach((item, i) => {
+      const id = item.id.replace('fi-', '');
+      const name = val(`fn-${id}`);
+      if (!name) return;
+      const cat = val(`fc-${id}`);
+      const effort = val(`fe-${id}`);
+      const notes = val(`fn2-${id}`);
+      lines.push(`${i+1}. ${name} [Category: ${cat}, Effort: ${effort}${notes ? `, Notes: ${notes}` : ''}]`);
+    });
+    return lines.join('\n');
+  }
+
+  function buildPrompt() {
+    const fw = getFramework();
+    const today = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+
+    const fwInstructions = {
+      RICE: `Use the RICE framework. Score each feature:
+- Reach (1–10): How many users affected per quarter
+- Impact (0.25/0.5/1/2/3): Effect on goal metric
+- Confidence (0.5/0.8/1.0): How certain are we
+- Effort (person-weeks, 1–20): Engineering cost
+- RICE Score = (Reach × Impact × Confidence) / Effort
+Include all four component scores plus final RICE score in output.`,
+      ICE: `Use the ICE framework. Score each feature 1–10:
+- Impact: Effect on the primary goal metric
+- Confidence: How certain we are this will work
+- Ease: Inverse of effort (10 = trivial, 1 = massive)
+- ICE Score = Impact × Confidence × Ease
+Include all three component scores plus final ICE score in output.`,
+      MoSCoW: `Use the MoSCoW framework. Classify each feature:
+- Must Have: Critical for this quarter's goal. Non-negotiable.
+- Should Have: High value but not blocking the goal.
+- Could Have: Nice to have if capacity allows.
+- Won't Have (this quarter): Deliberately deferred.
+Explain the classification for each feature in 1 sentence.`
+    };
+
+    return `You are a senior product manager with deep experience in live service games, mobile apps, and digital products. You apply prioritization frameworks rigorously and write stakeholder summaries that get alignment in the room.
+
+PRODUCT CONTEXT:
+Product: ${val('product')}
+Stage: ${val('stage')}
+Q Goal: ${val('goal')}
+Constraints: ${val('constraints') || 'None specified'}
+Audience: ${val('audience') || 'Not specified'}
+
+FRAMEWORK: ${fw}
+${fwInstructions[fw]}
+
+BACKLOG:
+${getBacklog()}
+
+TASK: Analyze the backlog and produce a prioritized output. Respond ONLY with valid JSON — nothing before or after.
+
+{
+  "framework": "${fw}",
+  "exec_summary": {
+    "headline": "One punchy sentence: the single most important prioritization decision you're making this quarter",
+    "body": "3–4 sentences for a VP or CPO. What's the strategic logic? What are you deliberately NOT doing and why? What's the expected outcome if you execute the top priorities?",
+    "stats": [
+      { "label": "Features Reviewed", "value": "<number>" },
+      { "label": "Top Priority", "value": "<feature name, max 3 words>" },
+      { "label": "Biggest Deferral", "value": "<feature name, max 3 words>" },
+      { "label": "Framework", "value": "${fw}" }
+    ]
+  },
+  "ranked": [
+    ${fw === 'RICE' ? `{
+      "rank": 1,
+      "name": "Feature name",
+      "reach": 8,
+      "impact": 2,
+      "confidence": 0.8,
+      "effort": 3,
+      "score": 4.27,
+      "rationale": "One sentence why this ranks here"
+    }` : fw === 'ICE' ? `{
+      "rank": 1,
+      "name": "Feature name",
+      "impact": 8,
+      "confidence": 7,
+      "ease": 6,
+      "score": 336,
+      "rationale": "One sentence why this ranks here"
+    }` : `{
+      "rank": 1,
+      "name": "Feature name",
+      "classification": "Must Have",
+      "rationale": "One sentence why this classification"
+    }`}
+  ],
+  "now_next_later": {
+    "now": ["Feature A", "Feature B", "Feature C"],
+    "next": ["Feature D", "Feature E"],
+    "later": ["Feature F", "Feature G"]
+  },
+  "pm_note": "One candid observation a good PM would flag — a hidden dependency, a risk in the top priority, or a feature that looks low but is a quick win."
+}
+
+RULES:
+- Score every feature in the backlog — do not skip any
+- Scores must reflect the constraints (e.g. if eng team is small, effort scores should be higher)
+- Rationale should be specific to THIS product and goal, not generic PM speak
+- now = this sprint/month, next = next quarter, later = H2 or beyond
+- The exec summary headline should be a real decision statement, not a description (e.g. "Bet on retention over monetization this quarter" not "Here are the prioritized features")
+- Generated: ${today}`;
+  }
+
+  async function generate() {
+    hideError();
+    const backlog = getBacklog();
+    if (!val('product') || !val('goal') || !backlog) {
+      showError('Required: Product Name, Quarterly Goal, and at least one feature in the backlog.');
+      return;
+    }
+
+    const btn = document.getElementById('gen-btn');
+    btn.classList.add('loading');
+    btn.disabled = true;
+    document.getElementById('output-section').style.display = 'none';
+
+    try {
+      const res = await fetch('/api/generate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: 'claude-sonnet-4-20250514',
+          max_tokens: 2000,
+          messages: [{ role: 'user', content: buildPrompt() }]
+        })
+      });
+
+      if (!res.ok) { const e = await res.json(); throw new Error(e.error || `Server error ${res.status}`); }
+
+      const data = await res.json();
+      const raw = data.content.map(b => b.text || '').join('');
+      const parsed = JSON.parse(raw.replace(/```json|```/g, '').trim());
+      renderOutput(parsed);
+
+    } catch (err) {
+      showError(err instanceof SyntaxError ? 'Could not parse AI response. Please try again.' : 'Error: ' + err.message);
+    } finally {
+      btn.classList.remove('loading');
+      btn.disabled = false;
+    }
+  }
+
+  function esc(s) {
+    return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  function renderOutput(d) {
+    const fw = d.framework || getFramework();
+    const exec = d.exec_summary || {};
+
+    // Exec summary
+    document.getElementById('exec-headline').textContent = exec.headline || '';
+    document.getElementById('exec-body').textContent = exec.body || '';
+    document.getElementById('exec-chips').innerHTML = (exec.stats || []).map(s =>
+      `<div class="exec-chip">${esc(s.label)}: <span>${esc(s.value)}</span></div>`
+    ).join('');
+
+    // Framework info bar
+    const fwDescMap = {
+      RICE: 'RICE Score = (Reach × Impact × Confidence) / Effort — higher is better',
+      ICE:  'ICE Score = Impact × Confidence × Ease — higher is better',
+      MoSCoW: 'MoSCoW — Must Have / Should Have / Could Have / Won\'t Have (this quarter)'
+    };
+    document.getElementById('fw-info-text').textContent = fwDescMap[fw] || fw;
+
+    // Ranked table
+    const ranked = d.ranked || [];
+    const tableEl = document.getElementById('ranked-table');
+
+    if (fw === 'RICE') {
+      tableEl.innerHTML = `
+        <div class="rank-header rice-grid">
+          <div>#</div><div>Feature</div>
+          <div>Reach</div><div>Impact</div><div>Conf.</div><div>Effort</div>
+          <div>RICE Score</div><div></div>
+        </div>
+        ${ranked.map((r, i) => `
+          <div class="rank-row rice-grid rank-${i+1}">
+            <div class="rank-cell rank-num">${r.rank}</div>
+            <div class="rank-cell">
+              <div class="feature-name">${esc(r.name)}</div>
+              <div class="feature-rationale">${esc(r.rationale)}</div>
+            </div>
+            <div class="rank-cell score-cell">${r.reach ?? '—'}</div>
+            <div class="rank-cell score-cell">${r.impact ?? '—'}</div>
+            <div class="rank-cell score-cell">${r.confidence ?? '—'}</div>
+            <div class="rank-cell score-cell">${r.effort ?? '—'}</div>
+            <div class="rank-cell total-score">${typeof r.score === 'number' ? r.score.toFixed(2) : r.score}</div>
+            <div class="rank-cell"></div>
+          </div>`).join('')}`;
+
+    } else if (fw === 'ICE') {
+      tableEl.innerHTML = `
+        <div class="rank-header ice-grid">
+          <div>#</div><div>Feature</div>
+          <div>Impact</div><div>Confidence</div><div>Ease</div>
+          <div>ICE Score</div><div></div>
+        </div>
+        ${ranked.map((r, i) => `
+          <div class="rank-row ice-grid rank-${i+1}">
+            <div class="rank-cell rank-num">${r.rank}</div>
+            <div class="rank-cell">
+              <div class="feature-name">${esc(r.name)}</div>
+              <div class="feature-rationale">${esc(r.rationale)}</div>
+            </div>
+            <div class="rank-cell score-cell">${r.impact ?? '—'}</div>
+            <div class="rank-cell score-cell">${r.confidence ?? '—'}</div>
+            <div class="rank-cell score-cell">${r.ease ?? '—'}</div>
+            <div class="rank-cell total-score">${r.score ?? '—'}</div>
+            <div class="rank-cell"></div>
+          </div>`).join('')}`;
+
+    } else {
+      // MoSCoW
+      const moscowOrder = ['Must Have','Should Have','Could Have','Won\'t Have'];
+      const sorted = [...ranked].sort((a,b) =>
+        moscowOrder.indexOf(a.classification) - moscowOrder.indexOf(b.classification)
+      );
+      const clsMap = {
+        'Must Have':   'moscow-must',
+        'Should Have': 'moscow-should',
+        'Could Have':  'moscow-could',
+        "Won't Have":  'moscow-wont'
+      };
+      tableEl.innerHTML = `
+        <div class="rank-header moscow-grid">
+          <div>#</div><div>Feature</div><div>Classification</div><div>Rationale</div>
+        </div>
+        ${sorted.map((r, i) => `
+          <div class="rank-row moscow-grid">
+            <div class="rank-cell rank-num">${i+1}</div>
+            <div class="rank-cell"><div class="feature-name">${esc(r.name)}</div></div>
+            <div class="rank-cell"><span class="moscow-badge ${clsMap[r.classification] || 'moscow-could'}">${esc(r.classification)}</span></div>
+            <div class="rank-cell feature-rationale" style="padding-top:13px;">${esc(r.rationale)}</div>
+          </div>`).join('')}`;
+    }
+
+    // Now / Next / Later
+    const nnl = d.now_next_later || {};
+    document.getElementById('recs-grid').innerHTML = `
+      <div class="rec-card now">
+        <div class="rec-period">Now — This Quarter</div>
+        <div class="rec-items">${(nnl.now||[]).map(f=>`<div class="rec-item">${esc(f)}</div>`).join('')}</div>
+      </div>
+      <div class="rec-card next">
+        <div class="rec-period">Next — Following Quarter</div>
+        <div class="rec-items">${(nnl.next||[]).map(f=>`<div class="rec-item">${esc(f)}</div>`).join('')}</div>
+      </div>
+      <div class="rec-card later">
+        <div class="rec-period">Later — H2 / Backlog</div>
+        <div class="rec-items">${(nnl.later||[]).map(f=>`<div class="rec-item">${esc(f)}</div>`).join('')}</div>
+      </div>
+    `;
+
+    // PM note
+    if (d.pm_note) {
+      document.getElementById('recs-grid').insertAdjacentHTML('afterend', `
+        <div style="margin-top:16px; padding:14px 18px; background:var(--amber-bg); border:1px solid rgba(180,83,9,0.2); border-left:3px solid var(--amber);">
+          <span style="font-family:var(--mono);font-size:9px;letter-spacing:0.14em;text-transform:uppercase;color:var(--amber);">PM Note</span>
+          <p style="margin-top:6px;font-size:13px;color:var(--ink2);font-weight:300;line-height:1.6;">${esc(d.pm_note)}</p>
+        </div>
+      `);
+    }
+
+    // Store for copy
+    document.getElementById('exec-card').dataset.plain =
+      `${exec.headline}\n\n${exec.body}\n\n${(exec.stats||[]).map(s=>`${s.label}: ${s.value}`).join(' | ')}`;
+
+    document.getElementById('ranked-table').dataset.plain =
+      ranked.map(r => fw === 'MoSCoW'
+        ? `${r.rank}. [${r.classification}] ${r.name} — ${r.rationale}`
+        : `${r.rank}. ${r.name} (Score: ${r.score}) — ${r.rationale}`
+      ).join('\n');
+
+    const out = document.getElementById('output-section');
+    out.style.display = 'block';
+    out.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function copyExec() {
+    const text = document.getElementById('exec-card').dataset.plain || '';
+    navigator.clipboard.writeText(text).then(() => {
+      const btn = document.querySelector('.action-btn.primary');
+      const orig = btn.textContent;
+      btn.textContent = 'Copied ✓';
+      setTimeout(() => btn.textContent = orig, 2000);
+    });
+  }
+
+  function copyRanked() {
+    const text = document.getElementById('ranked-table').dataset.plain || '';
+    navigator.clipboard.writeText(text).then(() => {
+      const btns = document.querySelectorAll('.action-btn');
+      const btn = btns[1];
+      if (!btn) return;
+      const orig = btn.textContent;
+      btn.textContent = 'Copied ✓';
+      setTimeout(() => btn.textContent = orig, 2000);
+    });
+  }
+</script>
+</body>
+</html>
